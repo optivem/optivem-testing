@@ -102,12 +102,10 @@ jobs:
         with:
           tag-name: v${{ steps.version.outputs.release-version }}
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: v${{ steps.version.outputs.release-version }}
-          name: Release ${{ steps.version.outputs.release-version }}
-          body: |
+      - name: Write release notes
+        id: release-notes
+        env:
+          NOTES: |
             🎉 **Release ${{ steps.version.outputs.release-version }}**
 
             All language packages promoted from RC after passing acceptance tests.
@@ -143,9 +141,18 @@ jobs:
             npm install @optivem/optivem-testing@${{ steps.version.outputs.release-version }}
             ```
             📦 https://www.npmjs.com/package/@optivem/optivem-testing/v/${{ steps.version.outputs.release-version }}
-          generate_release_notes: true
-          draft: false
-          prerelease: false
+        run: |
+          notes_file="$RUNNER_TEMP/release-notes.md"
+          printf '%s\n' "$NOTES" > "$notes_file"
+          echo "notes-file=$notes_file" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: optivem/actions/create-github-release@v1
+        with:
+          tag: v${{ steps.version.outputs.release-version }}
+          title: Release ${{ steps.version.outputs.release-version }}
+          notes-file: ${{ steps.release-notes.outputs.notes-file }}
+          generate-notes: true
 
       - name: Display summary
         run: |
