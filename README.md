@@ -1,12 +1,10 @@
 # Optivem Testing
 
-[![Java Commit Stage](https://github.com/optivem/optivem-testing/actions/workflows/java-commit-stage.yml/badge.svg)](https://github.com/optivem/optivem-testing/actions/workflows/java-commit-stage.yml)
-[![.NET Commit Stage](https://github.com/optivem/optivem-testing/actions/workflows/dotnet-commit-stage.yml/badge.svg)](https://github.com/optivem/optivem-testing/actions/workflows/dotnet-commit-stage.yml)
-[![TypeScript Commit Stage](https://github.com/optivem/optivem-testing/actions/workflows/typescript-commit-stage.yml/badge.svg)](https://github.com/optivem/optivem-testing/actions/workflows/typescript-commit-stage.yml)
+[![Java Commit Stage](https://github.com/optivem/optivem-testing/actions/workflows/java-commit-stage.yml/badge.svg?event=push)](https://github.com/optivem/optivem-testing/actions/workflows/java-commit-stage.yml)
+[![.NET Commit Stage](https://github.com/optivem/optivem-testing/actions/workflows/dotnet-commit-stage.yml/badge.svg?event=push)](https://github.com/optivem/optivem-testing/actions/workflows/dotnet-commit-stage.yml)
+[![TypeScript Commit Stage](https://github.com/optivem/optivem-testing/actions/workflows/typescript-commit-stage.yml/badge.svg?event=push)](https://github.com/optivem/optivem-testing/actions/workflows/typescript-commit-stage.yml)
 
-[![Acceptance Stage](https://github.com/optivem/optivem-testing/actions/workflows/acceptance-stage.yml/badge.svg)](https://github.com/optivem/optivem-testing/actions/workflows/acceptance-stage.yml)
-
-[![Release Stage](https://github.com/optivem/optivem-testing/actions/workflows/release-stage.yml/badge.svg)](https://github.com/optivem/optivem-testing/actions/workflows/release-stage.yml)
+[![Acceptance Stage](https://github.com/optivem/optivem-testing/actions/workflows/acceptance-stage.yml/badge.svg?event=schedule)](https://github.com/optivem/optivem-testing/actions/workflows/acceptance-stage.yml)
 
 [![Maven Central](https://img.shields.io/maven-central/v/com.optivem/optivem-testing)](https://central.sonatype.com/artifact/com.optivem/optivem-testing)
 [![NuGet](https://img.shields.io/nuget/v/Optivem.Testing)](https://www.nuget.org/packages/Optivem.Testing)
