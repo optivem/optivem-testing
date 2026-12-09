@@ -1,12 +1,6 @@
 name: TypeScript Release Stage
 
 on:
-  workflow_dispatch:
-    inputs:
-      rc_version:
-        description: 'RC version to promote (e.g., 1.0.1-rc.47, or leave blank for latest RC)'
-        required: false
-        type: string
   workflow_call:
     inputs:
       rc_version:
