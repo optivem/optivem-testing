@@ -20,6 +20,10 @@ Provides annotations and extensions for running the same tests across multiple c
 - `dotnet/` — .NET library published to NuGet (`Optivem.Testing`)
 - `typescript/` — TypeScript library published to npm (`@optivem/optivem-testing`)
 
+## Releasing
+
+To release, run the **One Click Release** workflow (`one-click-release.yml`). It bumps the version, runs the commit and acceptance stages, then calls `release-stage.yml`, which publishes the Java, .NET and TypeScript packages.
+
 ## License
 
 MIT
