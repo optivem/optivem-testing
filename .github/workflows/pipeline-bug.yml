@@ -11,7 +11,7 @@ name: pipeline-bug
 
 on:
   workflow_run:
-    workflows: [".NET Commit Stage",".NET Release Stage","Acceptance Stage","Java Commit Stage","Java Release Stage","One Click Release","Release Stage","TypeScript Commit Stage","TypeScript Release Stage"] # the names of your pipeline workflows
+    workflows: [".NET Commit Stage","Acceptance Stage","Java Commit Stage","One Click Release","Release Stage","TypeScript Commit Stage"] # the names of your pipeline workflows
     types: [completed]
 
 permissions:
