@@ -83,9 +83,6 @@ gh workflow run release-stage.yml \
   -f java_rc_version=1.1.1-rc.12 \
   -f dotnet_rc_version=1.1.1-rc.6 \
   -f typescript_rc_version=1.1.1-rc.3
-
-# Individual languages
-gh workflow run java-release-stage.yml
-gh workflow run dotnet-release-stage.yml
-gh workflow run typescript-release-stage.yml
 ```
+
+The per-language workflows (`java-release-stage.yml`, `dotnet-release-stage.yml`, `typescript-release-stage.yml`) run only through `release-stage.yml`; they have no manual trigger.
