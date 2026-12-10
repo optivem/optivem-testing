@@ -4,13 +4,12 @@
 # Install: /optivem:setup writes it as .github/workflows/pipeline-bug.yml with the repo's pipeline workflow names
 # under workflow_run.workflows, and rewrites it when they change (preflight warns when a watched name no longer exists).
 #
-# The Bug is filed with labels only, never on a project board (optivem/home#55), so the default GITHUB_TOKEN is enough:
-# an issue with no status label counts as backlog.
+# The Bug gets the P0 label and joins no GitHub project, so no secret is needed (an issue with no native status counts as backlog).
 name: pipeline-bug
 
 on:
   workflow_run:
-    workflows: [".NET Commit Stage","Acceptance Stage","Java Commit Stage","One Click Release","Release Stage","TypeScript Commit Stage"] # the names of your pipeline workflows
+    workflows: [".NET Commit Stage",".NET Release Stage","Acceptance Stage","Java Commit Stage","Java Release Stage","One Click Release","Release Stage","TypeScript Commit Stage","TypeScript Release Stage"] # the names of your pipeline workflows
     types: [completed]
 
 permissions:
