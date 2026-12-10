@@ -1,6 +1,6 @@
 // Root project configuration for multi-module setup
 
-def baseVersion = '1.1.9'
+def baseVersion = '1.1.10'
 
 // Make baseVersion available to subprojects
 ext.baseVersion = baseVersion
