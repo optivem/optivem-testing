@@ -36,6 +36,7 @@ namespace Optivem.Testing;
 public class ChannelDataAttribute : DataAttribute
 {
     private readonly string[] _channels;
+    private string? _channelSkipReason;
 
     private static Type THEORY_ATTRIBUTE_TYPE = Type.GetType("Xunit.TheoryAttribute, xunit.core")!;
     private static Type FACT_ATTRIBUTE_TYPE = Type.GetType("Xunit.FactAttribute, xunit.core")!;
@@ -58,6 +59,16 @@ public class ChannelDataAttribute : DataAttribute
             throw new ArgumentException("At least one channel must be specified", nameof(channels));
     }
 
+    /// <summary>
+    /// Set when the CHANNEL filter leaves no test case: xUnit then reports the test as skipped
+    /// with this reason instead of running it on another channel or failing with "No data found".
+    /// </summary>
+    public override string? Skip
+    {
+        get => _channelSkipReason ?? base.Skip;
+        set => base.Skip = value;
+    }
+
     public override IEnumerable<object[]> GetData(MethodInfo testMethod)
     {
         // Check for correct Theory attribute usage
@@ -66,15 +77,29 @@ public class ChannelDataAttribute : DataAttribute
         // Check for incorrect usage of standard xUnit attributes
         ValidateNoStandardXUnitAttributes(testMethod);
 
-        // Filter channels by CHANNEL env var when set (enables per-suite API vs UI separation in the test runner)
+        // Filter channels by CHANNEL env var when set (enables per-suite API vs UI separation in the test runner).
+        // A filter that matches none of the channels leaves none: the test must not widen to the other channels.
         var channelsToUse = _channels;
         var channelEnv = Environment.GetEnvironmentVariable("CHANNEL");
         if (!string.IsNullOrEmpty(channelEnv))
         {
-            var filtered = _channels.Where(c => string.Equals(c, channelEnv, StringComparison.OrdinalIgnoreCase)).ToArray();
-            if (filtered.Length > 0)
-                channelsToUse = filtered;
+            channelsToUse = _channels.Where(c => string.Equals(c, channelEnv, StringComparison.OrdinalIgnoreCase)).ToArray();
         }
+
+        var rows = GetRows(testMethod, channelsToUse, channelEnv).ToList();
+        _channelSkipReason = null;
+        if (rows.Count == 0 && !string.IsNullOrEmpty(channelEnv))
+        {
+            // xUnit fails a theory with no data, so yield one placeholder row and report it as skipped.
+            _channelSkipReason = $"{channelEnv} channel was not specified";
+            rows.Add(new object[] { new Channel(channelEnv) });
+        }
+
+        return rows;
+    }
+
+    private IEnumerable<object[]> GetRows(MethodInfo testMethod, string[] channelsToUse, string? channelEnv)
+    {
 
         // Check for ChannelInlineData attributes
         var inlineDataAttributes = testMethod

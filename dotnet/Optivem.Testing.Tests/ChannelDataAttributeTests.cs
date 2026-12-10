@@ -558,3 +558,152 @@ public class NegativeTestExamples
     }
     */
 }
+
+/// <summary>
+/// Runs alone: these tests set the process-wide CHANNEL environment variable,
+/// which other theories read when their data is enumerated.
+/// </summary>
+[CollectionDefinition(nameof(ChannelFilterCollection), DisableParallelization = true)]
+public class ChannelFilterCollection
+{
+}
+
+/// <summary>
+/// With CHANNEL set, only the matching channels run; a test left with no matching
+/// channel is skipped with "&lt;CHANNEL&gt; channel was not specified".
+/// </summary>
+[Collection(nameof(ChannelFilterCollection))]
+public class ChannelDataChannelFilterTests
+{
+    /// <summary>
+    /// Sample methods read by reflection. The class is abstract so xUnit does not discover them as tests.
+    /// </summary>
+    public abstract class Samples
+    {
+        public static IEnumerable<object[]> MemberRows()
+        {
+            yield return new object[] { "member1" };
+            yield return new object[] { "member2" };
+        }
+
+        public class ClassRows : IEnumerable<object[]>
+        {
+            public IEnumerator<object[]> GetEnumerator()
+            {
+                yield return new object[] { "class1" };
+                yield return new object[] { "class2" };
+            }
+
+            System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+        }
+
+        [Theory]
+        [ChannelData("UI")]
+        public static void Simple(Channel channel) { }
+
+        [Theory]
+        [ChannelData("UI")]
+        [ChannelInlineData("row1")]
+        [ChannelInlineData("row2")]
+        public static void Inline(Channel channel, string value) { }
+
+        [Theory]
+        [ChannelData("UI")]
+        [ChannelClassData(typeof(ClassRows))]
+        public static void ClassData(Channel channel, string value) { }
+
+        [Theory]
+        [ChannelData("UI")]
+        [ChannelMemberData(nameof(MemberRows))]
+        public static void MemberData(Channel channel, string value) { }
+
+        [Theory]
+        [ChannelData("UI", "API")]
+        public static void BothChannels(Channel channel) { }
+
+        [Theory]
+        [ChannelData("UI", AlsoForFirstRow = new[] { "API" })]
+        [ChannelInlineData("first")]
+        [ChannelInlineData("second")]
+        public static void AlsoForFirstRowInline(Channel channel, string value) { }
+
+        [Theory]
+        [ChannelData("UI", AlsoForFirstRow = new[] { "API" })]
+        [ChannelMemberData(nameof(MemberRows))]
+        public static void AlsoForFirstRowMember(Channel channel, string value) { }
+
+        [Theory]
+        [ChannelData("UI")]
+        [ChannelInlineData("withAlso", Also = new[] { "API" })]
+        [ChannelInlineData("baseOnly")]
+        public static void InlineAlso(Channel channel, string value) { }
+    }
+
+    private static (List<object[]> Rows, string? Skip) GetDataWithChannel(string channelEnv, string methodName)
+    {
+        var method = typeof(Samples).GetMethod(methodName)!;
+        var attribute = method.GetCustomAttributes(typeof(ChannelDataAttribute), false)
+            .Cast<ChannelDataAttribute>()
+            .Single();
+
+        var previous = Environment.GetEnvironmentVariable("CHANNEL");
+        try
+        {
+            Environment.SetEnvironmentVariable("CHANNEL", channelEnv);
+            var rows = attribute.GetData(method).ToList();
+            return (rows, attribute.Skip);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("CHANNEL", previous);
+        }
+    }
+
+    private static string[] ChannelsOf(IEnumerable<object[]> rows) =>
+        rows.Select(r => ((Channel)r[0]).Type).ToArray();
+
+    [Theory]
+    [InlineData(nameof(Samples.Simple))]
+    [InlineData(nameof(Samples.Inline))]
+    [InlineData(nameof(Samples.ClassData))]
+    [InlineData(nameof(Samples.MemberData))]
+    public void NoMatchingChannel_YieldsNoOtherChannelRow_AndIsSkipped(string methodName)
+    {
+        var (rows, skip) = GetDataWithChannel("API", methodName);
+
+        ChannelsOf(rows).ShouldNotContain("UI");
+        skip.ShouldBe("API channel was not specified");
+    }
+
+    [Fact]
+    public void MatchingChannel_RunsOnlyThatChannel()
+    {
+        var (rows, skip) = GetDataWithChannel("API", nameof(Samples.BothChannels));
+
+        ChannelsOf(rows).ShouldBe(new[] { "API" });
+        skip.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(nameof(Samples.AlsoForFirstRowInline), "first")]
+    [InlineData(nameof(Samples.AlsoForFirstRowMember), "member1")]
+    [InlineData(nameof(Samples.InlineAlso), "withAlso")]
+    public void ExtraChannelMatchingFilter_StillRunsItsRow(string methodName, string expectedValue)
+    {
+        var (rows, skip) = GetDataWithChannel("API", methodName);
+
+        rows.Count.ShouldBe(1);
+        ((Channel)rows[0][0]).Type.ShouldBe("API");
+        rows[0][1].ShouldBe(expectedValue);
+        skip.ShouldBeNull();
+    }
+
+    [Fact]
+    public void NoFilter_RunsAllChannels()
+    {
+        var (rows, skip) = GetDataWithChannel("", nameof(Samples.BothChannels));
+
+        ChannelsOf(rows).ShouldBe(new[] { "UI", "API" });
+        skip.ShouldBeNull();
+    }
+}
