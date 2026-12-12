@@ -1,0 +1,60 @@
+# Dependabot version updates. Every ecosystem gets one grouped PR for minor + patch bumps; major bumps arrive as
+# individual PRs, since they are the ones that need a human to read the changelog.
+#
+# The library's own packages (com.optivem:optivem-testing, Optivem.Testing, @optivem/optivem-testing) are never
+# bumped: the smoke tests pin the version the release pipeline is testing.
+version: 2
+
+updates:
+  - package-ecosystem: gradle
+    directory: /java
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "com.optivem:optivem-testing"
+    groups:
+      gradle-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: nuget
+    directory: /dotnet
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "Optivem.Testing"
+    groups:
+      nuget-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directories:
+      - /typescript
+      - /typescript/system-test/smoke-test-rc
+      - /typescript/system-test/smoke-test-release
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "@optivem/optivem-testing"
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
