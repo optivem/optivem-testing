@@ -59,14 +59,16 @@ jobs:
       with:
         prerelease-version: ${{ steps.find-rc.outputs.rc-version }}
 
-    - name: Check if Maven package version exists
-      uses: ./.github/actions/check-maven-package-exists
+    # A release version already on Maven Central (a partial earlier run) skips the publish steps, so the stage can be re-run
+    - name: Check if release version is already on Maven Central
+      id: published
+      uses: ./.github/actions/check-release-published
       with:
+        registry: maven
         release-version: ${{ steps.validate.outputs.release-version }}
-        github-token: ${{ secrets.GITHUB_TOKEN }}
-        repository: ${{ github.repository }}
 
     - name: Download RC artifacts
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/download-maven-rc-artifacts
       with:
         rc-version: ${{ steps.find-rc.outputs.rc-version }}
@@ -74,12 +76,14 @@ jobs:
         github-token: ${{ secrets.GITHUB_TOKEN }}
 
     - name: Prepare release artifacts
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/prepare-maven-release-artifacts
       with:
         rc-version: ${{ steps.find-rc.outputs.rc-version }}
         release-version: ${{ steps.validate.outputs.release-version }}
 
     - name: Upload release to Maven Central
+      if: steps.published.outputs.published != 'true'
       id: upload
       uses: ./.github/actions/publish-maven-central
       with:
@@ -88,6 +92,7 @@ jobs:
         gpg-passphrase: ${{ secrets.GPG_PASSPHRASE }}
 
     - name: Wait for deployment validation
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/wait-for-deployment-validation
       with:
         deployment-id: ${{ steps.upload.outputs.deployment-id }}
@@ -96,12 +101,14 @@ jobs:
         poll-interval: '10'
 
     - name: Publish deployment on Maven Central
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/publish-central-deployment
       with:
         deployment-id: ${{ steps.upload.outputs.deployment-id }}
         release-version: ${{ steps.validate.outputs.release-version }}
 
     - name: Wait for publishing to start
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/wait-for-deployment-validation
       with:
         deployment-id: ${{ steps.upload.outputs.deployment-id }}
@@ -110,6 +117,7 @@ jobs:
         poll-interval: '10'
 
     - name: Wait for publishing to complete
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/wait-for-deployment-validation
       with:
         deployment-id: ${{ steps.upload.outputs.deployment-id }}

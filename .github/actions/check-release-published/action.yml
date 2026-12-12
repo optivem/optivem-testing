@@ -1,0 +1,29 @@
+name: 'Check Release Published'
+description: >-
+  Says whether a release version is already on its public registry (Maven Central, NuGet.org or npm), so a release
+  stage that published part of a release can be run again and skip what is already out. Fails on any answer that is
+  not a clear yes or no (auth, 5xx, network), never guessing "not published".
+
+inputs:
+  registry:
+    description: 'maven, nuget or npm'
+    required: true
+  release-version:
+    description: 'Release version to look for'
+    required: true
+
+outputs:
+  published:
+    description: "'true' when the version is on the registry, else 'false'"
+    value: ${{ steps.check.outputs.published }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Check if the release version is published
+      id: check
+      shell: bash
+      env:
+        REGISTRY: ${{ inputs.registry }}
+        VERSION: ${{ inputs.release-version }}
+      run: bash "$GITHUB_ACTION_PATH/check-release-published.sh"

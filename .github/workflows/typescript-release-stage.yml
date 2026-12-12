@@ -56,19 +56,30 @@ jobs:
           echo "release-version=$RELEASE_VERSION" >> $GITHUB_OUTPUT
           echo "Release version: $RELEASE_VERSION"
 
+      # A release version already on npm (a partial earlier run) skips the publish steps, so the stage can be re-run
+      - name: Check if release version is already on npm
+        id: published
+        uses: ./.github/actions/check-release-published
+        with:
+          registry: npm
+          release-version: ${{ steps.version.outputs.release-version }}
+
       - name: Download RC package from GitHub Packages
+        if: steps.published.outputs.published != 'true'
         uses: ./.github/actions/download-npm-rc-artifacts
         with:
           rc-version: ${{ steps.find-rc.outputs.rc-version }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Prepare release artifacts
+        if: steps.published.outputs.published != 'true'
         uses: ./.github/actions/prepare-npm-release-artifacts
         with:
           rc-version: ${{ steps.find-rc.outputs.rc-version }}
           release-version: ${{ steps.version.outputs.release-version }}
 
       - name: Publish to npm
+        if: steps.published.outputs.published != 'true'
         uses: ./.github/actions/publish-npm
         with:
           package-path: /tmp/rc-artifacts/optivem-optivem-testing-${{ steps.version.outputs.release-version }}.tgz

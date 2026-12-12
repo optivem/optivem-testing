@@ -56,13 +56,16 @@ jobs:
       with:
         prerelease-version: ${{ steps.find-rc.outputs.rc-version }}
 
-    - name: Check if release version already exists on NuGet.org
-      uses: ./.github/actions/check-nuget-package-exists
+    # A release version already on NuGet.org (a partial earlier run) skips the publish steps, so the stage can be re-run
+    - name: Check if release version is already on NuGet.org
+      id: published
+      uses: ./.github/actions/check-release-published
       with:
+        registry: nuget
         release-version: ${{ steps.validate.outputs.release-version }}
-        package-name: 'Optivem.Testing'
 
     - name: Download RC package from GitHub Packages
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/download-nuget-rc-artifacts
       with:
         rc-version: ${{ steps.find-rc.outputs.rc-version }}
@@ -71,6 +74,7 @@ jobs:
         package-name: 'Optivem.Testing'
 
     - name: Repack with release version
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/prepare-nuget-release-artifacts
       with:
         rc-version: ${{ steps.find-rc.outputs.rc-version }}
@@ -78,6 +82,7 @@ jobs:
         package-name: 'Optivem.Testing'
 
     - name: Publish to NuGet.org
+      if: steps.published.outputs.published != 'true'
       uses: ./.github/actions/publish-nuget
       with:
         package-path: './temp-release/Optivem.Testing.${{ steps.validate.outputs.release-version }}.nupkg'
