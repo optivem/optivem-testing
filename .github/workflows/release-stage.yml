@@ -56,6 +56,11 @@ jobs:
   release-typescript:
     needs: preflight
     if: needs.preflight.outputs.proceed == 'true'
+    # A called workflow gets at most the caller job's permissions: id-token is for npm Trusted Publishing
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
     uses: ./.github/workflows/typescript-release-stage.yml
     with:
       rc_version: ${{ inputs.typescript_rc_version }}

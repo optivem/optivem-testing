@@ -14,9 +14,6 @@ on:
       rc-version:
         description: 'The RC version that was promoted'
         value: ${{ jobs.promote-rc-to-release.outputs.rc-version }}
-    secrets:
-      NPM_TOKEN:
-        required: true
 
 jobs:
   promote-rc-to-release:
@@ -28,6 +25,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      id-token: write  # npm Trusted Publishing (OIDC): no NPM_TOKEN
     outputs:
       release-version: ${{ steps.version.outputs.release-version }}
       rc-version: ${{ steps.find-rc.outputs.rc-version }}
@@ -83,7 +81,6 @@ jobs:
         uses: ./.github/actions/publish-npm
         with:
           package-path: /tmp/rc-artifacts/optivem-optivem-testing-${{ steps.version.outputs.release-version }}.tgz
-          npm-token: ${{ secrets.NPM_TOKEN }}
 
       - name: Wait for npm availability
         uses: ./.github/actions/wait-for-npm-availability

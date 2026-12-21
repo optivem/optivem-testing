@@ -2,7 +2,10 @@
 
 <#
 .SYNOPSIS
-    Publishes an npm package to npm.org
+    Publishes an npm package to npm.org with npm Trusted Publishing (OIDC).
+    No token: npm exchanges the job's OIDC token, so the job needs id-token: write
+    and the package needs this repo and workflow as its trusted publisher on npmjs.com.
+    Provenance is generated automatically.
 
 .PARAMETER PackagePath
     Path to the .tgz file to publish
@@ -11,17 +14,12 @@
     .\publish-npm.ps1 -PackagePath "/tmp/rc-artifacts/optivem-optivem-testing-1.0.1.tgz"
 #>
 
-# TODO: Long-term, switch to npm Trusted Publishing (OIDC) instead of NPM_TOKEN:
-# 1. Add id-token: write permission to the release job
-# 2. Remove the echo _authToken line below
-# 3. Add --provenance flag
-
 param(
     [Parameter(Mandatory=$true)]
     [string]$PackagePath
 )
 
-Write-Host "📤 Publishing npm package to npm.org..." -ForegroundColor Blue
+Write-Host "📤 Publishing npm package to npm.org (Trusted Publishing)..." -ForegroundColor Blue
 Write-Host "   Package: $PackagePath" -ForegroundColor Gray
 Write-Host "" -ForegroundColor Gray
 
@@ -34,27 +32,19 @@ $packageFile = Get-Item $PackagePath
 Write-Host "✅ Package file found" -ForegroundColor Green
 Write-Host "   Size: $([math]::Round($packageFile.Length / 1KB, 2)) KB" -ForegroundColor Gray
 
-if ([string]::IsNullOrWhiteSpace($env:NPM_TOKEN)) {
-    Write-Host "❌ NPM_TOKEN environment variable is not set" -ForegroundColor Red
-    Write-Host "💡 Set NPM_TOKEN secret in your repository" -ForegroundColor Cyan
+if ([string]::IsNullOrWhiteSpace($env:ACTIONS_ID_TOKEN_REQUEST_URL)) {
+    Write-Host "❌ No OIDC token available: the publishing job needs 'permissions: id-token: write' (and so does the job that calls its workflow)" -ForegroundColor Red
     exit 1
 }
-
-# Write npmrc for npm.org auth
-$npmrcPath = "/tmp/release.npmrc"
-@"
-registry=https://registry.npmjs.org/
-//registry.npmjs.org/:_authToken=$($env:NPM_TOKEN)
-"@ | Set-Content $npmrcPath
 
 Write-Host "" -ForegroundColor Gray
 Write-Host "🚀 Publishing to npm.org..." -ForegroundColor Blue
 
-npm publish $PackagePath --access public --userconfig $npmrcPath
+npm publish $PackagePath --access public --registry https://registry.npmjs.org/
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "" -ForegroundColor Gray
-    Write-Host "❌ Failed to publish package" -ForegroundColor Red
+    Write-Host "❌ Failed to publish package (check the package's trusted publisher on npmjs.com: repo and workflow file)" -ForegroundColor Red
     exit 1
 }
 

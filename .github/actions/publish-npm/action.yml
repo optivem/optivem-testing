@@ -1,21 +1,21 @@
 name: 'Publish to npm'
-description: 'Publishes an npm package to npm.org'
+description: 'Publishes an npm package to npm.org with Trusted Publishing (OIDC); the calling job needs id-token: write'
 
 inputs:
   package-path:
     description: 'Path to the .tgz file to publish'
     required: true
-  npm-token:
-    description: 'npm.org token for authentication'
-    required: true
 
 runs:
   using: 'composite'
   steps:
+    # Trusted Publishing needs npm 11.5.1 or later; Node 22 ships npm 10
+    - name: Update npm for Trusted Publishing
+      shell: bash
+      run: npm install -g npm@^11.5.1
+
     - name: Publish to npm.org
       shell: pwsh
-      env:
-        NPM_TOKEN: ${{ inputs.npm-token }}
       run: |
         ${{ github.action_path }}/publish-npm.ps1 `
           -PackagePath "${{ inputs.package-path }}"
