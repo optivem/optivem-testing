@@ -1,3 +1,14 @@
+// Plugins: the Maven Central mirror (Google-hosted) first. Gradle fails the build on a non-404 error (e.g. 429 Too Many
+// Requests, 5xx) from a repository instead of trying the next one, and the plugin portal redirects to Maven Central,
+// so a plugin's dependencies come from the mirror and the portal and Central are only asked for what it lacks (404).
+pluginManagement {
+	repositories {
+		maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+		gradlePluginPortal()
+		mavenCentral()
+	}
+}
+
 rootProject.name = 'optivem-testing'
 
 include 'core'
